@@ -4,7 +4,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UPTIME — каталог</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101428;color:#f9faff;font:1.1rem/1.55 system-ui;display:grid;min-height:100svh;place-items:center}main{width:min(92%,40rem);padding:1.5rem}header,footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem}article{margin:2rem 0;background:#202743;border-radius:1.25rem;padding:clamp(1rem,6vw,3rem)}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1}strong{color:#a1f5d9;font-size:2rem}code,footer{color:#c1cde9}code{overflow-wrap:anywhere}
+*{box-sizing:border-box}
+body{margin:0;background:#101428;color:#f9faff;font:1.1rem/1.55 system-ui;display:grid;grid-template-columns:minmax(0,1fr);min-height:100svh;place-items:center}
+main{width:min(92%,40rem);min-width:0;padding-block:1.5rem;overflow-wrap:anywhere}
+header,footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem}
+article{margin:clamp(1rem,5vw,2rem) 0;background:#202743;border-radius:1.25rem;padding:clamp(.7rem,5vw,3rem)}
+h1{font-size:clamp(1.7rem,1.2rem + 3vw,3rem);line-height:1.12;hyphens:auto}
+strong{color:#a1f5d9;font-size:2rem}
+code,footer{color:#c1cde9}
+details{margin-top:1rem;border-top:1px solid #465372}
+summary{cursor:pointer;padding-block:.8rem;min-height:44px}
+summary:focus-visible{outline:3px solid #a1f5d9;outline-offset:3px}
+ul{margin:0;padding-inline-start:1.2em}
+li+li{margin-top:.5em}
 </style>
 <main>
 <header><b>UPTIME / SHOP</b><span>Учебная витрина</span></header>
