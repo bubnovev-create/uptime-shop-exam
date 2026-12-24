@@ -1,0 +1,30 @@
+#!/bin/bash
+# Only for a dedicated, disposable shop VPS. Invoke through a forced-command deployment key.
+set -euo pipefail
+umask 077
+cd /home/exam
+read -r rev run repo extra <<< "${SSH_ORIGINAL_COMMAND:-}"
+[[ "$rev" =~ ^[0-9a-f]{40}$ && "$run" =~ ^[0-9]+$ && "$repo" == "$(cat .uptime/repo)" && -z "$extra" ]]
+exec 9>.uptime/ship.lock
+flock -n 9
+docker load >/dev/null
+test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "shop:$rev")" = "$rev"
+if docker container inspect uptime-shop >/dev/null 2>&1; then
+  docker stop -t 8 uptime-shop >/dev/null
+  docker rm uptime-shop >/dev/null
+fi
+docker run --name uptime-shop --restart unless-stopped --detach \
+  --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+  --tmpfs /tmp:rw,noexec,nosuid,size=32m --memory 256m --pids-limit 96 \
+  --mount type=bind,src=/var/run/postgresql,dst=/var/run/postgresql,readonly \
+  -p 127.0.0.1:9081:8080 -e "PRODUCT_SKU=$(cat .uptime/sku)" "shop:$rev"
+for ((i=0; i<35; i++)); do
+  if [[ "$(docker inspect --format '{{.State.Health.Status}}' uptime-shop)" == healthy ]]; then
+    jq -n --arg sha "$rev" --arg repo "$repo" --arg run "$run" \
+      '{sha:$sha,repo:$repo,run_id:$run}' >.uptime/new-release
+    mv .uptime/new-release .uptime/release.json
+    exit 0
+  fi
+  sleep 2
+done
+exit 1

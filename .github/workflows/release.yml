@@ -1,0 +1,36 @@
+name: Ship shop
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: shop-vps
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build immutable release
+        run: |
+          python3 -m py_compile app/shop.py
+          rm -rf app/__pycache__
+          docker build --build-arg "REVISION=$GITHUB_SHA" --tag "shop:$GITHUB_SHA" app
+      - name: Deploy and verify the public release
+        env:
+          DEPLOY_KEY: ${{ secrets.SHOP_DEPLOY_KEY }}
+          HOST_KEY: ${{ secrets.SHOP_HOST_KEY }}
+          SHOP: ${{ vars.SHOP_HOST }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/shop_key"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/shop_key"
+          printf '%s\n' "$HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+          docker save "shop:$GITHUB_SHA" | gzip | ssh -T -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" \
+            -i "$RUNNER_TEMP/shop_key" "exam@$SHOP" "$GITHUB_SHA $GITHUB_RUN_ID $GITHUB_REPOSITORY"
+          curl -fsS --max-time 10 "https://$SHOP/health?challenge=$GITHUB_RUN_ID" |
+            jq -e --arg rev "$GITHUB_SHA" --arg code "$GITHUB_RUN_ID" '.version==$rev and .status=="ok" and .challenge==$code'

@@ -1,0 +1,10 @@
+.uptime/
+.env*
+*.pem
+*.key
+*.dump
+*.tfstate*
+*.tfvars*
+.terraform/
+*.tfplan
+__pycache__/

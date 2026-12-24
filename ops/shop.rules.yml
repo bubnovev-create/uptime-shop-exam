@@ -1,0 +1,9 @@
+groups:
+  - name: uptime-shop
+    rules:
+      - alert: ShopDown
+        expr: up{job="uptime-shop"} == 0
+        for: 20s
+        annotations:
+          summary: 'Магазин не отдаёт метрики'
+          description: 'Проверь /health, журнал приложения и подключение к базе. При необходимости верни последний рабочий релиз.'

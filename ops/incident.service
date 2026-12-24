@@ -1,0 +1,15 @@
+[Unit]
+Description=UPTIME shop incident log
+After=network.target
+
+[Service]
+DynamicUser=true
+ExecStart=/usr/bin/python3 -I /opt/uptime-exam/incident.py
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

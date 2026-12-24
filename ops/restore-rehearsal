@@ -1,0 +1,30 @@
+#!/bin/bash
+# Dedicated shop host only. A fresh database is used for every rehearsal.
+set -euo pipefail
+[[ "$(id -u)" == 0 ]]
+cd /var/lib/postgresql
+umask 077
+name="shop_recovery_$(date -u +%Y%m%d%H%M%S)_$$"
+tmp=$(mktemp -d)
+created=0
+cleanup() {
+  if [[ "$created" == 1 ]]; then
+    runuser -u postgres -- dropdb "$name"
+  fi
+  rm -f -- "$tmp/shop.dump" "$tmp/before" "$tmp/after"
+  rmdir "$tmp"
+}
+trap cleanup EXIT
+runuser -u postgres -- pg_dump -Fc shop > "$tmp/shop.dump"
+runuser -u postgres -- createdb -T template0 "$name"
+created=1
+runuser -u postgres -- pg_restore --exit-on-error --single-transaction --no-owner --no-privileges -d "$name" < "$tmp/shop.dump"
+query="SELECT sku, price_cents FROM public.products ORDER BY sku"
+runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -d shop -c "$query" > "$tmp/before"
+runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -d "$name" -c "$query" > "$tmp/after"
+test -s "$tmp/before"
+cmp "$tmp/before" "$tmp/after"
+grep -Fx -- "$(cat /home/exam/.uptime/sku)|$(cat /home/exam/.uptime/cents)" "$tmp/after"
+# Write the archive as exam, never following a learner-controlled path as root.
+runuser -u exam -- bash -c 'umask 077; cd /home/exam/.uptime && cat > products.new && mv products.new products.dump' < "$tmp/shop.dump"
+printf 'Compared %s rows in a fresh recovery database\n' "$(wc -l < "$tmp/after")"
