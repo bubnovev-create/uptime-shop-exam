@@ -44,7 +44,7 @@ def health():
 def lookup(sku):
     if sku != SKU:
         abort(404)
-    return jsonify(sku=SKU, price_cents=price())
+    return jsonify(sku=SKU, price_cents=price(), currency="RUB", version=VERSION)
 
 
 @app.get("/metrics")
